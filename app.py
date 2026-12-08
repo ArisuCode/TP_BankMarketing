@@ -8,63 +8,75 @@ from src.visualizer import DataVisualizer
 
 st.set_page_config(
     page_title="Bank Marketing - Machine Learning",
-    page_icon="🏦",
+    page_icon=":material/query_stats:",
     layout="wide",
     initial_sidebar_state="expanded",
 )
 
 CUSTOM_CSS = """
 <style>
+    @import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;600&family=Fira+Sans:wght@400;500;600;700&display=swap');
+
+    html, body, [class*="css"] {
+        font-family: 'Fira Sans', system-ui, -apple-system, sans-serif;
+    }
     .block-container {
         padding-top: 2rem;
         padding-bottom: 2.5rem;
-        max-width: 1180px;
-    }
-    .app-kicker {
-        font-size: 0.78rem;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        color: #3B82F6;
-        font-weight: 700;
-        margin-bottom: 0.25rem;
+        max-width: 1160px;
     }
     .app-subtitle {
-        color: var(--text-color);
-        opacity: 0.78;
-        font-size: 1rem;
-        margin-bottom: 1.5rem;
-    }
-    .section-card {
-        background-color: var(--secondary-background-color);
-        border: 1px solid rgba(148, 163, 184, 0.24);
-        border-radius: 10px;
-        padding: 1.25rem 1.4rem;
-        margin-bottom: 1rem;
+        color: #94A3B8;
+        font-size: 0.98rem;
+        margin-top: -0.35rem;
+        margin-bottom: 1.4rem;
     }
     .result-box-yes {
-        border: 1px solid rgba(16, 185, 129, 0.35);
-        border-left: 4px solid #10B981;
-        background-color: rgba(16, 185, 129, 0.14);
-        color: var(--text-color);
+        border: 1px solid #15803D;
+        border-left: 4px solid #22C55E;
+        background-color: rgba(21, 128, 61, 0.16);
+        color: #F1F5F9;
         padding: 1rem 1.2rem;
-        border-radius: 8px;
+        border-radius: 6px;
         margin-top: 0.75rem;
     }
     .result-box-no {
-        border: 1px solid rgba(148, 163, 184, 0.28);
+        border: 1px solid #334155;
         border-left: 4px solid #64748B;
-        background-color: var(--secondary-background-color);
-        color: var(--text-color);
+        background-color: #111827;
+        color: #F1F5F9;
         padding: 1rem 1.2rem;
-        border-radius: 8px;
+        border-radius: 6px;
         margin-top: 0.75rem;
     }
     div[data-testid="stMetric"] {
-        background-color: var(--secondary-background-color);
-        border: 1px solid rgba(148, 163, 184, 0.24);
-        border-top: 3px solid #3B82F6;
+        background-color: #111827;
+        border: 1px solid #1E293B;
         padding: 0.9rem 1.05rem;
-        border-radius: 10px;
+        border-radius: 6px;
+        transition: border-color 150ms ease;
+    }
+    div[data-testid="stMetric"]:hover {
+        border-color: #334155;
+    }
+    div[data-testid="stMetricLabel"] {
+        color: #94A3B8;
+        font-size: 0.84rem;
+    }
+    div[data-testid="stMetricValue"] {
+        font-family: 'Fira Code', monospace;
+        font-variant-numeric: tabular-nums;
+        color: #F8FAFC;
+    }
+    button:focus-visible, input:focus-visible, select:focus-visible {
+        outline: 2px solid #22C55E !important;
+        outline-offset: 2px !important;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        * {
+            transition: none !important;
+            animation: none !important;
+        }
     }
 </style>
 """
@@ -118,7 +130,7 @@ DEFAULT_TEST_PROFILES = [
 def init_state():
     if "dataset_obj" not in st.session_state:
         st.session_state.dataset_obj = BankDataset(DEFAULT_CSV_PATH)
-    if "visualizer" not in st.session_state or st.session_state.visualizer.theme is not None:
+    if "visualizer" not in st.session_state or st.session_state.visualizer.theme != "plotly_dark":
         st.session_state.visualizer = DataVisualizer()
     if "trained_models" not in st.session_state:
         st.session_state.trained_models = {}
@@ -132,7 +144,6 @@ def init_state():
 
 init_state()
 
-st.sidebar.markdown('<div class="app-kicker">Campagne Dépôt à Terme</div>', unsafe_allow_html=True)
 st.sidebar.title("Bank Marketing - Machine Learning")
 st.sidebar.markdown("**Menu principal**")
 page = st.sidebar.radio("Aller vers", PAGES, label_visibility="collapsed")
@@ -175,11 +186,10 @@ X_train, X_test, y_train, y_test, preprocessor = st.session_state.splits
 # PAGE 1 : ACCUEIL
 # ==============================================================================
 if page == "Accueil":
-    st.markdown('<div class="app-kicker">Analyse & Modélisation Prédictive</div>', unsafe_allow_html=True)
     st.title("Bank Marketing - Machine Learning")
     st.markdown(
-        '<div class="app-subtitle">Application d\'analyse et de prédiction des souscriptions '
-        "aux dépôts bancaires à terme.</div>",
+        '<div class="app-subtitle">Analyse des données clients et prédiction des souscriptions '
+        "aux dépôts à terme (dataset UCI Bank Marketing).</div>",
         unsafe_allow_html=True,
     )
 
@@ -309,15 +319,15 @@ elif page == "Visualisation":
 
     row1_col1, row1_col2 = st.columns(2)
     with row1_col1:
-        st.plotly_chart(viz.pie(df), width="stretch")
+        st.plotly_chart(viz.pie(df), width="stretch", theme=None)
     with row1_col2:
-        st.plotly_chart(viz.histogram(df), width="stretch")
+        st.plotly_chart(viz.histogram(df), width="stretch", theme=None)
 
     row2_col1, row2_col2 = st.columns(2)
     with row2_col1:
-        st.plotly_chart(viz.subscription_by_job(df), width="stretch")
+        st.plotly_chart(viz.subscription_by_job(df), width="stretch", theme=None)
     with row2_col2:
-        st.plotly_chart(viz.boxplot(df, show_outliers=show_outliers), width="stretch")
+        st.plotly_chart(viz.boxplot(df, show_outliers=show_outliers), width="stretch", theme=None)
 
     with st.expander("Interprétations clés"):
         no_pct = round(float((df["y"].str.lower() == "no").mean() * 100), 2)
@@ -472,10 +482,11 @@ elif page == "Évaluation":
     st.plotly_chart(
         viz.confusion_matrix_fig(selected_eval["confusion_matrix"], selected_eval_name),
         width="stretch",
+        theme=None,
     )
 
     st.header("Comparaison graphique des modèles")
-    st.plotly_chart(viz.model_comparison_fig(metrics_df), width="stretch")
+    st.plotly_chart(viz.model_comparison_fig(metrics_df), width="stretch", theme=None)
 
     st.header("Validation croisée stratifiée (5 plis)")
     if st.button("Calculer la validation croisée sur X_train"):

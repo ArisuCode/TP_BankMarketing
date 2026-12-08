@@ -6,29 +6,40 @@ import plotly.graph_objects as go
 class DataVisualizer:
     """Générateur de figures Plotly interactives pour l'exploration et l'évaluation."""
 
-    PALETTE = ["#3B82F6", "#0EA5E9", "#10B981", "#F59E0B", "#64748B"]
+    PALETTE = ["#38BDF8", "#22C55E", "#F59E0B", "#64748B", "#94A3B8"]
     BINARY_MAP = {"no": "Non", "yes": "Oui"}
 
-    def __init__(self, theme: str | None = None):
+    def __init__(self, theme: str = "plotly_dark"):
         self._theme = theme
 
     @property
-    def theme(self) -> str | None:
+    def theme(self) -> str:
         return self._theme
 
     def _style_fig(self, fig: go.Figure, title: str, height: int = 410) -> go.Figure:
-        # Laisse les couleurs de texte/grille au thème Streamlit pour supporter clair et sombre.
-        layout_kwargs = dict(
-            title=dict(text=title, font=dict(size=16)),
-            paper_bgcolor="rgba(0,0,0,0)",
-            plot_bgcolor="rgba(0,0,0,0)",
-            font=dict(family="Inter, system-ui, sans-serif", size=12),
+        """Applique une mise en page sobre à fort contraste sur fond sombre."""
+        fig.update_layout(
+            template=self._theme,
+            title=dict(text=title, font=dict(size=15, color="#F1F5F9")),
+            paper_bgcolor="#111827",
+            plot_bgcolor="#111827",
+            font=dict(family="Fira Sans, system-ui, sans-serif", size=12, color="#CBD5E1"),
             height=height,
-            margin=dict(t=55, b=45, l=45, r=25),
+            margin=dict(t=52, b=46, l=48, r=24),
+            legend=dict(font=dict(color="#E2E8F0"), bgcolor="rgba(0,0,0,0)"),
         )
-        if self._theme is not None:
-            layout_kwargs["template"] = self._theme
-        fig.update_layout(**layout_kwargs)
+        fig.update_xaxes(
+            gridcolor="rgba(148, 163, 184, 0.14)",
+            linecolor="#334155",
+            tickfont=dict(color="#CBD5E1"),
+            title_font=dict(color="#94A3B8"),
+        )
+        fig.update_yaxes(
+            gridcolor="rgba(148, 163, 184, 0.14)",
+            linecolor="#334155",
+            tickfont=dict(color="#CBD5E1"),
+            title_font=dict(color="#94A3B8"),
+        )
         return fig
 
     def pie(self, df: pd.DataFrame) -> go.Figure:
@@ -46,14 +57,15 @@ class DataVisualizer:
             counts,
             names="Souscription",
             values="Effectif",
-            hole=0.45,
+            hole=0.48,
             color="Souscription",
-            color_discrete_map={"Non": "#64748B", "Oui": "#3B82F6"},
+            color_discrete_map={"Non": "#475569", "Oui": "#22C55E"},
         )
         fig.update_traces(
             textposition="inside",
             textinfo="percent+label",
-            textfont=dict(color="#FFFFFF", size=13),
+            textfont=dict(color="#F8FAFC", size=13),
+            marker=dict(line=dict(color="#111827", width=2)),
             hovertemplate="<b>%{label}</b><br>Clients : %{value:,}<br>Part : %{percent}<extra></extra>",
         )
         return self._style_fig(fig, "1. Distribution des souscriptions")
@@ -69,12 +81,12 @@ class DataVisualizer:
             temp,
             x="Tranche d'âge",
             category_orders={"Tranche d'âge": labels},
-            color_discrete_sequence=["#3B82F6"],
+            color_discrete_sequence=["#38BDF8"],
         )
         fig.update_traces(
             hovertemplate="<b>Tranche %{x}</b><br>Clients : %{y:,}<extra></extra>"
         )
-        fig.update_layout(bargap=0.15)
+        fig.update_layout(bargap=0.18)
         fig.update_xaxes(title="Tranche d'âge (ans)")
         fig.update_yaxes(title="Nombre de clients")
         return self._style_fig(fig, "2. Distribution de l'âge des clients")
@@ -95,12 +107,13 @@ class DataVisualizer:
             rates,
             x="job",
             y="taux_pct",
-            color_discrete_sequence=["#0EA5E9"],
+            color_discrete_sequence=["#22C55E"],
             text="taux_pct",
         )
         fig.update_traces(
             texttemplate="%{text:.1f}%",
             textposition="outside",
+            textfont=dict(color="#E2E8F0", size=11),
             cliponaxis=False,
             hovertemplate="<b>%{x}</b><br>Taux de souscription : %{y:.2f}%<extra></extra>",
         )
@@ -131,7 +144,7 @@ class DataVisualizer:
             x="Souscription",
             y="balance",
             color="Souscription",
-            color_discrete_map={"Non": "#64748B", "Oui": "#3B82F6"},
+            color_discrete_map={"Non": "#64748B", "Oui": "#22C55E"},
             points="outliers" if show_outliers else False,
         )
         fig.update_xaxes(title="Souscription à un dépôt à terme")
@@ -145,28 +158,26 @@ class DataVisualizer:
             cm,
             x=labels,
             y=labels,
-            color_continuous_scale=["#E2E8F0", "#1D4ED8"],
+            color_continuous_scale=["#1E293B", "#15803D"],
             aspect="auto",
         )
         fig.update_traces(
             hovertemplate="Réel : %{y}<br>Prédit : %{x}<br>Effectif : %{z:,}<extra></extra>",
         )
+        fig.update_coloraxes(colorbar=dict(tickfont=dict(color="#CBD5E1")))
         cell_names = [["Vrais négatifs", "Faux positifs"], ["Faux négatifs", "Vrais positifs"]]
-        max_val = float(cm.max()) if cm.max() > 0 else 1.0
         for r in range(2):
             for c in range(2):
                 val = int(cm[r][c])
-                # Couleur d'annotation contrastée selon l'intensité de la cellule.
-                font_color = "#FFFFFF" if (val / max_val) > 0.45 else "#0F172A"
                 fig.add_annotation(
                     x=labels[c],
                     y=labels[r],
                     text=f"<b>{val:,}</b><br>{cell_names[r][c]}".replace(",", " "),
                     showarrow=False,
-                    font=dict(color=font_color, size=14),
+                    font=dict(color="#F8FAFC", size=14),
                 )
-        fig.update_xaxes(title="Classe prédite", side="top")
-        fig.update_yaxes(title="Classe réelle")
+        fig.update_xaxes(title="Classe prédite", side="top", showgrid=False)
+        fig.update_yaxes(title="Classe réelle", showgrid=False)
         return self._style_fig(fig, f"Matrice de confusion — {model_name}", height=390)
 
     def model_comparison_fig(self, metrics_df: pd.DataFrame) -> go.Figure:
@@ -183,7 +194,7 @@ class DataVisualizer:
             y="Score",
             color="Métrique",
             barmode="group",
-            color_discrete_sequence=["#3B82F6", "#0EA5E9", "#F59E0B", "#10B981"],
+            color_discrete_sequence=["#64748B", "#38BDF8", "#F59E0B", "#22C55E"],
         )
         fig.update_yaxes(range=[0, 1.05], title="Score")
         fig.update_xaxes(title="Modèle de classification")
